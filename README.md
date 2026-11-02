@@ -27,7 +27,7 @@
 | `skills/skill-concierge/template-ui/` | 書き換え可能な UI の初期内容 |
 | `ci/` | LLM API を呼ばずに omp / Claude Code / Codex で skill を通しで動かす試験（下の「CI」） |
 
-サーバーはプロジェクトごとに 1 つ立ち、ポート・スレッド・UI はプロジェクト間で混ざらない。ポートは固定しない: 前回そのプロジェクトで使ったポートが空いていればそれを使い、無ければ OS が選んだ空きポートを使う（`--port N` で固定もできる）。実行時データはプロジェクトごとに `~/.local/state/skill-concierge/projects/<ディレクトリ名>-<実パスのハッシュ>/`（`XDG_STATE_HOME` があればその下）に置き、対象のプロジェクトには何も書かない: 履歴 `chats.json`、書き換え可能な UI（`ui/`）、ワークスペースの保存データ（`ui-data/`）、`server.json`（URL・PID）と `lock`（起動中のみ。同時に起動しても 1 つだけが立つ）、`port`（前回のポート）。`CONCIERGE_DATA_DIR` を指定するとその 1 か所に固定される。
+サーバーはプロジェクトごとに 1 つ立ち、ポート・スレッド・UI はプロジェクト間で混ざらない。ポートは固定しない: 前回そのプロジェクトで使ったポートが空いていればそれを使い、無ければ OS が選んだ空きポートを使う（`--port N` で固定もできる）。実行時データはプロジェクトごとに `~/.local/state/skill-concierge/projects/<ディレクトリ名>-<実パスのハッシュ>/`（`XDG_STATE_HOME` があればその下）に置き、対象のプロジェクトには何も書かない: 履歴 `chats.json`、書き換え可能な UI（`ui/`）、ワークスペースの保存データ（`ui-data/`）、`server.json`（URL・PID）と `activity.json`（起動した時刻・画面と agent の最後のリクエスト。止まっている server を閉じる側が読む）と `lock`（起動中のみ。同時に起動しても 1 つだけが立つ）、`port`（前回のポート）。`CONCIERGE_DATA_DIR` を指定するとその 1 か所に固定される。
 
 ## 必要なもの
 

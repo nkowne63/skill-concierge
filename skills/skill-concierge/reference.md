@@ -61,7 +61,11 @@ node <skill>/server/ticker.ts --url "$U" --reply R --file /tmp/concierge-R.statu
 - Data: `$XDG_STATE_HOME/skill-concierge/projects/<project>-<hash>` (`~/.local/state/…`), or
   `CONCIERGE_DATA_DIR`. `<project>` is the project directory's base name. It holds the history `chats.json`, the
   editable UI `ui/`, the workspace app's saved data `ui-data/` (`ui.md`), and `server.json` (url, pid, workdir,
-  uiDir) and `lock` while the server runs. Every file there is plain JSON or text you can read.
+  uiDir), `activity.json` and `lock` while the server runs. `activity.json` is `{"started_at", "ui_at",
+  "agent_at"}` (epoch ms, 0 = not yet): when the server started, a page last made a request (any outside
+  `/api/agent/`; an open, visible page polls) and an agent last called `/api/agent/…`, rewritten on the
+  heartbeat when it changed — so a supervisor can close a server nobody uses (e.g. vault-live stops an idle task's
+  concierge; start it again as above). Every file there is plain JSON or text you can read.
 - Stop: SIGINT/SIGTERM (stop the background task or service, or `kill <pid from server.json>`). History stays.
 - Restart: replies that were `running` go back to `queued` and are handed out again.
 - The chat screen (`app/`) is compiled once at start; edits to it on disk need a restart.

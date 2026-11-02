@@ -2,7 +2,7 @@
 // directory. Starts the project's chat server on 127.0.0.1, or reports the one already running for this project;
 // `--status` only reports (exit 1 when none runs).
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import os from 'node:os'
@@ -101,10 +101,24 @@ while (!takeLock()) {
   const started = runningServer()
   if (started) reportRunning(started)
 }
+// When this server started, a person last used the page (any request outside the agents' API) and an agent last
+// called the agents' API (epoch ms; 0 = not yet): activity.json, rewritten on the heartbeat when it changed, so
+// whoever closes idle servers (e.g. vault-live) can tell. History stays in chats.json either way.
+const activityFile = path.join(dataDir, 'activity.json')
+const activity = { started_at: Date.now(), ui_at: 0, agent_at: 0 }
+let activitySaved = ''
+const saveActivity = () => {
+  const text = JSON.stringify(activity)
+  if (text === activitySaved) return
+  writeFileSync(`${activityFile}.tmp`, text)
+  renameSync(`${activityFile}.tmp`, activityFile)
+  activitySaved = text
+}
 // The heartbeat: keeps the lock, and later server.json, fresh while this process lives.
 setInterval(() => {
   const now = new Date()
   for (const file of [lockFile, infoFile]) if (existsSync(file)) utimesSync(file, now, now)
+  saveActivity()
 }, HEARTBEAT_MS).unref()
 
 const desk = new Desk(path.join(dataDir, 'chats.json'))
@@ -132,12 +146,17 @@ writeFileSync(portFile, String(port))
 const url = `http://${HOST}:${port}`
 const allowHosts = (opts['allow-host'] ?? []).map((h) => h.trim().toLowerCase()).filter(Boolean)
 const router = createApp({ desk, workdir, uiDir, allowHosts, ui })
+server.on('request', (request: http.IncomingMessage) => {
+  activity[(request.url ?? '').startsWith('/api/agent/') ? 'agent_at' : 'ui_at'] = Date.now()
+})
 server.on('request', createRequestListener((request) => router.fetch(request)))
+saveActivity()
 writeFileSync(infoFile, JSON.stringify({ url, pid: process.pid, workdir, uiDir } satisfies ServerInfo, null, 2))
 
 const shutdown = () => {
   rmSync(infoFile, { force: true })
   rmSync(lockFile, { force: true })
+  rmSync(activityFile, { force: true })
   server.close()
   server.closeAllConnections()
   process.exit(0)
