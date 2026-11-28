@@ -38,7 +38,17 @@ It runs sandboxed in an opaque origin (`origin` is `"null"`):
 
 Memos, to-do lists, settings, and anything else the user enters must be saved with `store.js`; nothing else
 survives a reload (storage is blocked, and each reload opens a fresh `/ui/index.html?v=…`, so a URL hash
-is lost too):
+is lost too).
+
+### Forms: saved automatically by default
+
+Import `store.js` once from the UI's entry module (for example, `import './store.js'` in `app.js`). On import, it
+saves and restores every form in the document to `ui-data/form-state.json` automatically: `input`, `textarea`,
+and `select` values, checkbox/radio checked state, and selected options. No `data-*` attributes or hand-written
+input handlers are needed. Password and file inputs are deliberately excluded. The UI can be reloaded after this
+module restores the fields, and the agent can read the same JSON file from the Concierge data directory.
+
+For non-form state, or a custom storage name/format, use the explicit helpers:
 
 ```js
 import { load, save } from './store.js'
